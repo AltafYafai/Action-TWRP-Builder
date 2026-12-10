@@ -149,7 +149,7 @@ jobs:
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 8
+        swap-size-gb: 16
 
     - name: Free .repo before build
       run: |
@@ -161,6 +161,8 @@ jobs:
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
+        export GOGC=40
+        export GOMEMLIMIT=14GiB
         REL_CFG=""
         if [ -d build/release/build_config ]; then
           REL_CFG=$(ls build/release/build_config/*.scl 2>/dev/null | xargs -n1 basename 2>/dev/null | sed 's/\.scl$//' | grep -vE '^(trunk|trunk_staging|trunk_food)$' | sort | tail -n 1 || true)
