@@ -149,7 +149,7 @@ jobs:
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 16
+        swap-size-gb: 8
 
     - name: Free .repo before build
       run: |
@@ -173,7 +173,7 @@ jobs:
           LUNCH_TARGET="${{ github.event.inputs.MAKEFILE_NAME }}-eng"
         fi
         echo "Using lunch target: $LUNCH_TARGET"
-        lunch "$LUNCH_TARGET" && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc)
+        lunch "$LUNCH_TARGET" && make ${{ github.event.inputs.BUILD_TARGET }}image -j2
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
