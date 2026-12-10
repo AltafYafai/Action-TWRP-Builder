@@ -115,7 +115,7 @@ jobs:
 
     - name: Repo Sync
       run: |
-        repo sync -j$(nproc --all) --force-sync
+        repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
       working-directory: workspace
 
     - name: Clone device tree
@@ -149,7 +149,13 @@ jobs:
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 12
+        swap-size-gb: 8
+
+    - name: Free .repo before build
+      run: |
+        rm -rf .repo
+        df -h
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Building recovery
       run: |
@@ -165,7 +171,7 @@ jobs:
           LUNCH_TARGET="${{ github.event.inputs.MAKEFILE_NAME }}-eng"
         fi
         echo "Using lunch target: $LUNCH_TARGET"
-        lunch "$LUNCH_TARGET" && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
+        lunch "$LUNCH_TARGET" && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc)
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
