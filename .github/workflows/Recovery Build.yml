@@ -154,6 +154,9 @@ jobs:
     - name: Free .repo before build
       run: |
         rm -rf .repo
+        if [ -f vendor/twrp/build/tasks/kernel.mk ]; then
+          sed -i 's/^\t\$(call twrp-depmod)/# &/' vendor/twrp/build/tasks/kernel.mk
+        fi
         df -h
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
