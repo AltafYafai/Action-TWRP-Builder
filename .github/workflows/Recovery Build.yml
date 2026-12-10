@@ -155,7 +155,17 @@ jobs:
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
-        lunch ${{ github.event.inputs.MAKEFILE_NAME }}-eng && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
+        REL_CFG=""
+        if [ -d build/release/build_config ]; then
+          REL_CFG=$(ls build/release/build_config/*.scl 2>/dev/null | xargs -n1 basename 2>/dev/null | sed 's/\.scl$//' | grep -vE '^(trunk|trunk_staging|trunk_food)$' | sort | tail -n 1 || true)
+        fi
+        if [ -n "$REL_CFG" ]; then
+          LUNCH_TARGET="${{ github.event.inputs.MAKEFILE_NAME }}-${REL_CFG}-eng"
+        else
+          LUNCH_TARGET="${{ github.event.inputs.MAKEFILE_NAME }}-eng"
+        fi
+        echo "Using lunch target: $LUNCH_TARGET"
+        lunch "$LUNCH_TARGET" && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
