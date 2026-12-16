@@ -73,8 +73,8 @@ jobs:
 
     - name: Prepare the environment
       run: |
-        sudo apt update && sudo apt upgrade -y
-        DEBIAN_FRONTEND=noninteractive sudo apt install -yq \
+        sudo apt-get update
+        DEBIAN_FRONTEND=noninteractive sudo apt-get install -yq \
             gperf gcc-multilib gcc-10-multilib g++-multilib g++-10-multilib \
             libc6-dev lib32ncurses-dev x11proto-core-dev libx11-dev tree lib32z-dev libgl1-mesa-dev libxml2-utils \
             xsltproc bc ccache lib32readline-dev lib32z1-dev liblz4-tool libncurses-dev libsdl1.2-dev \
@@ -115,7 +115,7 @@ jobs:
 
     - name: Repo Sync
       run: |
-        repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+        repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
       working-directory: workspace
 
     - name: Clone device tree
@@ -141,10 +141,23 @@ jobs:
 
     - name: Sync Device Dependencies
       run: |
-        bash ${GITHUB_WORKSPACE}/scripts/convert.sh ${{ github.event.inputs.DEVICE_PATH }}/${{ steps.buildtree.outputs.value }}.dependencies
-        repo sync -j$(nproc --all)
+        DEP_FILE="${{ github.event.inputs.DEVICE_PATH }}/${{ steps.buildtree.outputs.value }}.dependencies"
+        if [ -f "$DEP_FILE" ]; then
+          bash ${GITHUB_WORKSPACE}/scripts/convert.sh "$DEP_FILE"
+          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
+        else
+          echo "No $DEP_FILE found, skipping extra repo sync."
+        fi
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
       continue-on-error: true
+
+    - name: Cache ccache
+      uses: actions/cache@v4
+      with:
+        path: ~/.ccache
+        key: ccache-${{ github.event.inputs.MANIFEST_BRANCH }}-${{ github.run_id }}
+        restore-keys: |
+          ccache-${{ github.event.inputs.MANIFEST_BRANCH }}-
 
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
@@ -175,8 +188,12 @@ jobs:
         else
           LUNCH_TARGET="${{ github.event.inputs.MAKEFILE_NAME }}-eng"
         fi
+        export USE_CCACHE=1
+        export CCACHE_EXEC=/usr/bin/ccache
+        export CCACHE_DIR="$HOME/.ccache"
+        ccache -M 8G
         echo "Using lunch target: $LUNCH_TARGET"
-        lunch "$LUNCH_TARGET" && make ${{ github.event.inputs.BUILD_TARGET }}image -j2
+        lunch "$LUNCH_TARGET" && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
